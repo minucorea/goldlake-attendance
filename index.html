@@ -712,11 +712,11 @@ function docBody(r){
 <tr class="hdr"><td class="v" rowspan="3">결<br>재</td><td>작 성</td><td>검 토</td><td>부서장</td></tr>
 <tr class="box"><td>${sign(s.name)}</td><td></td><td></td></tr>
 <tr class="dt"><td>${smd}</td><td> / </td><td> / </td></tr></table></div></div>
-<div class="ft"><span>총무부-002</span><span>골드레이크컨트리클럽</span><span>A4(210×297)</span></div>
+<div class="ft"><span>총무부-002</span><span>나주관광개발(주)</span><span>A4(210×297)</span></div>
 </div>`;
 }
 function fileHTML(list){
-  return`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(COMPANY)} 근태 신청서</title><style>@page{size:A4;margin:18mm}body{margin:0;padding:24px;background:#fff}@media print{body{padding:0}.tip{display:none}.doc{max-width:none;height:250mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid}.doc .main{flex:1;display:flex;flex-direction:column}.doc .in{flex:1}.doc .ft{flex:none}}.tip{font:14px sans-serif;background:#fff6d5;padding:10px 14px;border-radius:8px;margin-bottom:20px}${DOC_CSS}</style></head><body><div class="tip">인쇄 창이 안 뜨면 Ctrl+P(맥은 ⌘+P)를 눌러 인쇄하세요.</div>`+
+  return`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(COMPANY)} 근태 신청서</title><style>@page{size:A4;margin:18mm}body{margin:0;padding:24px;background:#fff}@media print{body{padding:0}.tip{display:none}.doc{max-width:none;box-sizing:border-box;height:258mm;padding-top:10mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid}.doc .main{flex:1;display:flex;flex-direction:column}.doc .in{flex:1}.doc .ft{flex:none}}.tip{font:14px sans-serif;background:#fff6d5;padding:10px 14px;border-radius:8px;margin-bottom:20px}${DOC_CSS}</style></head><body><div class="tip">인쇄 창이 안 뜨면 Ctrl+P(맥은 ⌘+P)를 눌러 인쇄하세요.</div>`+
   list.map((r,i)=>docBody(r).replace('<div class="doc">',`<div class="doc${i<list.length-1?' pb':''}">`)).join('')+`<script>addEventListener('load',()=>setTimeout(()=>print(),300))<\/script></body></html>`;
 }
 let dl=null,docf='대기',cur=null;
