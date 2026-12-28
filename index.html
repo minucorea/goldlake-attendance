@@ -228,9 +228,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="card" style="margin-top:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h2 style="margin:0">결재 문서</h2>
-        <button class="btn sm" id="b-printall">이 목록 전체 출력 파일 저장</button>
+        <button class="btn sm" id="b-printall">이 목록 전체 인쇄</button>
       </div>
-      <p class="note">1차 결재(골프장은 이은영 과장, 리조트는 허훈 차장)를 하면 첫 결재 칸에 도장이 찍힌 신청서가 만들어지고 바로 출력할 수 있습니다. 이어서 이민우 실장이 <b>부장 결재</b>를 누르면, 김석철 대표이사가 본인 계정으로 <b>최종 승인</b>하거나 반려합니다. 파일을 저장해 열면 인쇄 창이 바로 뜹니다.</p>
+      <p class="note">1차 결재(골프장은 이은영 과장, 리조트는 허훈 차장)를 하면 첫 결재 칸에 도장이 찍힌 신청서가 만들어지고 바로 출력할 수 있습니다. 이어서 이민우 부장이 <b>부장 결재</b>를 누르면 앱 결재가 끝나고 근태에 반영됩니다. 그 뒤 1차 결재자가 <b>인쇄</b>를 눌러 출력해 대표이사 서면 결재를 받습니다.</p>
       <div class="seg" id="docfilter" style="margin-top:10px"></div>
       <div id="docs"></div>
     </div>
@@ -296,7 +296,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 </main>
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-label="신청서 미리보기">
   <div class="box">
-    <div class="bar2"><button class="btn" id="m-save">인쇄용 파일 저장</button><button class="btn alt" id="m-close">닫기</button></div>
+    <div class="bar2"><button class="btn" id="m-save">인쇄</button><button class="btn alt" id="m-close">닫기</button></div>
     <p class="note" id="m-note" style="margin:0 0 10px"></p>
     <div class="paper" id="m-doc"></div>
   </div>
@@ -422,8 +422,8 @@ async function resetPw(login,who){const{data,error}=await sb.rpc('reset_password
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)}
 
 const staff=i=>S.staff.find(s=>s.id===+i);
-// 근태 반영은 대표이사 최종 승인 후 (결재선을 거치지 않은 예전 예시 기록은 그대로 반영)
-const isFinal=r=>r.status==='승인'&&(!r.mgr||!!r.ceo);
+// 근태 반영은 이민우 부장 결재 후 (12-28 사용자: 앱 결재는 부장까지, 대표이사는 서면 결재) (결재선을 거치지 않은 예전 예시 기록은 그대로 반영)
+const isFinal=r=>r.status==='승인'&&(!r.mgr||!!r.bu||!!r.ceo);
 const approved=(sid,date)=>S.reqs.filter(r=>r.sid===sid&&r.date<=date&&date<=(r.end||r.date)&&isFinal(r));
 const span=r=>{if(r.type.includes('반차'))return .5;if(!r.end||r.end<=r.date)return 1;return Math.round((new Date(r.end)-new Date(r.date))/864e5)+1};
 // 연차: 입사일 기준 자동 계산 (근로기준법 60조). 1년 미만 매월 1일(최대 11), 1년 이상 15일 + 2년마다 1일(최대 25)
@@ -493,7 +493,7 @@ function show(){
   if(me.admin){
     $('t-acc').hidden=me.role!=='bu';$('t-me').hidden=!me.as;
     if(curTab==='acc'&&me.role!=='bu'||curTab==='me'&&!me.as)curTab='adm';
-    $('mename').textContent=me.role==='ceo'?`${CEO} 대표이사 · 최종 승인`:me.as?`${me.as.name} ${me.as.rank} · ${me.role==='first'?me.as.site+' 1차 결재':'부장 결재·관리자'}`:'관리자';tab(curTab)}
+    $('mename').textContent=me.role==='ceo'?`${CEO} 대표이사 · 결재 문서 조회`:me.as?`${me.as.name} ${me.as.rank} · ${me.role==='first'?me.as.site+' 1차 결재':'부장 결재·관리자'}`:'관리자';tab(curTab)}
   else{$('mename').textContent=`${me.name} ${me.rank} · ${me.dept} (${me.uid})`;checkGPS();renderEmp()}
 }
 
@@ -634,7 +634,7 @@ function nextUid(site){
 
 /* ---------- 결재 문서 ---------- */
 const COMPANY='나주관광개발㈜';
-const stLabel=r=>r.notice?'휴무 알림':r.status!=='승인'?(r.status==='대기'?'결재 대기':r.status):!r.mgr?'승인':r.ceo?'대표이사 최종 승인 완료':r.bu?'부장 결재 완료 · 대표이사 승인 대기':'경영지원실 결재 완료 · 부장 결재 대기';
+const stLabel=r=>r.notice?'휴무 알림':r.status!=='승인'?(r.status==='대기'?'결재 대기':r.status):!r.mgr?'승인':r.bu||r.ceo?(r.printed?'부장 결재 완료 · 출력함 (대표이사 서면 결재)':'부장 결재 완료 · 대표이사 서면 결재용 출력 대기'):'경영지원실 결재 완료 · 부장 결재 대기';
 function nextDocNo(){const y=T().slice(0,4),n=S.reqs.filter(r=>r.docNo&&r.docNo.startsWith(y)).length+1;return y+'-'+String(n).padStart(3,'0')}
 const TITLE=t=>({'조퇴':'조 퇴 계','결근':'결 근 계','초과근무':'연 장 근 무 계','출장':'출 장 신 청 서','출근 정정':'근 태 정 정 계','퇴근 정정':'근 태 정 정 계'})[t]||'휴 가 계';
 const DOC_CSS=`.doc{font-family:"Batang","Noto Serif KR","Noto Sans KR","Malgun Gothic",serif;color:#111;max-width:720px;margin:0 auto;font-size:14px;line-height:1.5;background:#fff}
@@ -708,15 +708,23 @@ async function saveDocs(list,name){
   try{await dl.save({filename:name,data:fileHTML(list)});toast('저장했습니다. 파일을 열면 인쇄 창이 뜹니다')}
   catch(e){toast(e&&e.code==='declined'?'저장을 취소했습니다':'저장하지 못했습니다 ('+(e&&e.code||'오류')+')')}
 }
+function printDocs(list,name){
+  if(!list.length)return toast('출력할 문서가 없습니다');
+  const mark=()=>{const now=new Date().toISOString(),by=ME()?ME().name:'관리자';list.forEach(r=>{if(r.bu||r.ceo){r.printed=now;r.printedBy=by}});save();renderDocs()};
+  if(dl)return saveDocs(list,name).then(mark);
+  let f=document.getElementById('printframe');if(f)f.remove();
+  f=document.createElement('iframe');f.id='printframe';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);f.srcdoc=fileHTML(list);mark();toast('인쇄 창을 엽니다 · A4로 인쇄하세요');
+}
 function docList(){return S.reqs.filter(r=>r.mgr&&staff(r.sid)&&inSite(staff(r.sid))).sort((a,b)=>b.mgr.localeCompare(a.mgr))}
 function renderDocs(){
-  const all=docList(),wait=all.filter(r=>!r.ceo);
-  $('docfilter').innerHTML=[['대기','최종 승인 대기 '+wait.length],['완료','최종 승인 완료 '+(all.length-wait.length)]].map(([k,t])=>`<button data-docf="${k}" aria-pressed="${k===docf}">${t}</button>`).join('');
-  const list=docf==='대기'?wait:all.filter(r=>r.ceo);
-  $('docs').innerHTML=list.map(r=>{const s=staff(r.sid);return`<div class="req"><div><span class="tag">${esc(r.type)}</span><b>${esc(s.name)}</b> ${esc(s.rank)} · ${esc(s.dept)}<br><span class="note">${esc(stLabel(r))} · ${esc(r.date)}${r.end?' ~ '+esc(r.end):''}${r.time?' '+esc(r.time):''}${r.memo?' · '+esc(r.memo):''}</span></div><div class="acts"><button class="btn alt sm" data-view="${r.id}">신청서 보기</button><button class="btn alt sm" data-save="${r.id}">인쇄 파일</button>${me.role==='bu'&&!r.bu?'<button class="btn sm" data-bu="'+r.id+'">부장 결재</button>':''}${me.role==='ceo'&&!r.ceo?(r.bu?'<button class="btn sm" data-ceo="'+r.id+'">최종 승인</button><button class="btn red sm" data-cno="'+r.id+'">반려</button>':'<span class="note">부장 결재 후 승인 가능</span>'):''}</div></div>`}).join('')||'<p class="note">'+(docf==='대기'?'최종 승인을 기다리는 문서가 없습니다. 위의 승인 대기 요청을 승인하면 여기로 옵니다.':'아직 완료된 문서가 없습니다.')+'</p>';
+  const all=docList(),done=r=>!!(r.bu||r.ceo),wait=all.filter(r=>!done(r));
+  $('docfilter').innerHTML=[['대기','부장 결재 대기 '+wait.length],['완료','결재 완료 · 출력 '+(all.length-wait.length)]].map(([k,t])=>`<button data-docf="${k}" aria-pressed="${k===docf}">${t}</button>`).join('');
+  const list=docf==='대기'?wait:all.filter(done);
+  $('docs').innerHTML=list.map(r=>{const s=staff(r.sid);return`<div class="req"><div><span class="tag">${esc(r.type)}</span><b>${esc(s.name)}</b> ${esc(s.rank)} · ${esc(s.dept)}<br><span class="note">${esc(stLabel(r))} · ${esc(r.date)}${r.end?' ~ '+esc(r.end):''}${r.time?' '+esc(r.time):''}${r.memo?' · '+esc(r.memo):''}</span></div><div class="acts"><button class="btn alt sm" data-view="${r.id}">신청서 보기</button>${done(r)?'<button class="btn sm" data-save="'+r.id+'">'+(r.printed?'다시 인쇄':'인쇄')+'</button>':'<button class="btn alt sm" data-save="'+r.id+'">인쇄</button>'}${me.role==='bu'&&!done(r)?'<button class="btn sm" data-bu="'+r.id+'">부장 결재</button><button class="btn red sm" data-cno="'+r.id+'">반려</button>':''}</div></div>`}).join('')||'<p class="note">'+(docf==='대기'?'부장 결재를 기다리는 문서가 없습니다. 위의 승인 대기 요청을 승인하면 여기로 옵니다.':'아직 결재가 끝난 문서가 없습니다.')+'</p>';
 }
 const fname=r=>{const s=staff(r.sid);return`${r.type}신청서_${s.name}_${r.date}.html`.replace(/\s+/g,'')};
-function openDoc(r){cur=r;$('m-doc').innerHTML=docBody(r);$('m-note').textContent=stLabel(r)+' · 인쇄용 파일을 저장해 열면 A4로 바로 인쇄됩니다.';$('modal').hidden=false;$('m-close').focus()}
+function openDoc(r){cur=r;$('m-doc').innerHTML=docBody(r);$('m-note').textContent=stLabel(r)+' · 인쇄를 누르면 A4로 출력됩니다.';$('modal').hidden=false;$('m-close').focus()}
 
 function applyRec(r){const k=r.date+'|'+r.sid;
   if(r.type==='출근 정정'&&r.time)S.recs[k]=Object.assign(S.recs[k]||{},{in:r.time});
@@ -756,15 +764,14 @@ $('reqs').onclick=e=>{
 $('docfilter').onclick=e=>{const v=e.target.dataset.docf;if(v){docf=v;renderDocs()}};
 $('docs').onclick=e=>{const b=e.target.dataset,r=S.reqs.find(x=>x.id===+(b.view||b.save||b.ceo||b.bu||b.cno));if(!r)return;
   if(b.view)openDoc(r);
-  else if(b.bu){r.bu=new Date().toISOString();save();renderDocs();toast(`${staff(r.sid).name} ${r.type} 부장 결재 완료`)}
-  else if(b.save)saveDocs([r],fname(r));
-  else if(b.cno){r.status='반려';r.ceoNo=new Date().toISOString();save();renderAdm();toast(`${staff(r.sid).name} ${r.type} 대표이사 반려`)}
-  else if(b.ceo){r.ceo=new Date().toISOString();applyRec(r);save();renderDocs();toast(`${staff(r.sid).name} ${r.type} 최종 승인 완료`)}};
-$('b-printall').onclick=()=>{const l=docList().filter(r=>docf==='대기'?!r.ceo:r.ceo);saveDocs(l,`${docf==='대기'?'최종승인대기':'최종승인완료'}_${l.length}건_${T()}.html`)};
+  else if(b.bu){r.bu=new Date().toISOString();applyRec(r);save();renderAdm();toast(`${staff(r.sid).name} ${r.type} 부장 결재 완료 · 근태 반영, 1차 결재자가 출력해 대표이사 서면 결재`)}
+  else if(b.save)printDocs([r],fname(r));
+  else if(b.cno){r.status='반려';r.ceoNo=new Date().toISOString();save();renderAdm();toast(`${staff(r.sid).name} ${r.type} 부장 반려`)}};
+$('b-printall').onclick=()=>{const l=docList().filter(r=>docf==='대기'?!(r.bu||r.ceo):!!(r.bu||r.ceo));printDocs(l,`${docf==='대기'?'부장결재대기':'결재완료'}_${l.length}건_${T()}.html`)};
 $('m-close').onclick=()=>{$('modal').hidden=true};
 $('modal').onclick=e=>{if(e.target.id==='modal')$('modal').hidden=true};
 addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').hidden=true});
-$('m-save').onclick=()=>cur&&saveDocs([cur],fname(cur));
+$('m-save').onclick=()=>cur&&printDocs([cur],fname(cur));
 $('notices').onclick=e=>{const id=+e.target.dataset.seen;if(!id)return;S.reqs.find(r=>r.id===id).seen=true;save();renderNotices()};
 $('b-seenall').onclick=()=>{S.reqs.forEach(r=>{if(r.notice)r.seen=true});save();renderNotices()};
 $('q').oninput=renderMonth;$('qd').onchange=renderMonth;
