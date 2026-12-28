@@ -384,15 +384,17 @@ async function fetchAll(q){let out=[];for(let i=0;;i+=1000){const{data,error}=aw
 function snapAll(){SNAP={staff:{},recs:{},reqs:{},geo:JSON.stringify(S.geo)};S.staff.forEach(s=>SNAP.staff[s.id]=JSON.stringify(s));for(const k in S.recs)SNAP.recs[k]=JSON.stringify(S.recs[k]);S.reqs.forEach(r=>SNAP.reqs[r.id]=JSON.stringify(r))}
 async function loadAll(){
   const n=new Date(),from=dkey(new Date(n.getFullYear(),n.getMonth()-1,1)); // 지난달 1일부터 (월 집계·퇴근 누락 확인용)
-  const[st,rc,rq,gs]=await Promise.all([
+  const[st,rc,rq,gs,sg]=await Promise.all([
     fetchAll(()=>sb.from('staff').select('id,uid,site,data').order('id')),
     fetchAll(()=>sb.from('recs').select('sid,d,data').gte('d',from).order('d').order('sid')),
     fetchAll(()=>sb.from('reqs').select('id,sid,data').order('id')),
-    sb.from('settings').select('v').eq('k','geo').maybeSingle()]);
+    sb.from('settings').select('v').eq('k','geo').maybeSingle(),
+    sb.from('settings').select('v').eq('k','sign_bu').maybeSingle()]); // 부장 서명: 결재권자만 읽힘(RLS)
   S.staff=st.map(r=>({...r.data,id:r.id,uid:r.uid,site:r.site}));
   S.recs={};rc.forEach(r=>{S.recs[r.d+'|'+r.sid]=r.data});
   S.reqs=rq.map(r=>({...r.data,id:+r.id,sid:r.sid}));
   if(gs.data&&gs.data.v)S.geo=gs.data.v;
+  SIGN_BU=sg.data&&typeof sg.data.v==='string'?sg.data.v:'';
   snapAll();
 }
 // 바뀐 칸만 서버로 보냄 (다른 사람이 동시에 바꾼 칸은 덮어쓰지 않음)
@@ -661,6 +663,7 @@ const DOC_CSS=`.doc{font-family:"Batang","Noto Serif KR","Noto Sans KR","Malgun 
 .doc .dt td{height:22px;font-size:12px}
 .doc .stamp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:50px;height:50px;border:2px solid #d22;border-radius:50%;color:#d22;font-weight:900;font-size:13px;line-height:1.1}
 .doc .stamp small{font-size:8px;font-weight:500}
+.doc img.sig{display:block;margin:0 auto;max-width:86px;max-height:46px}
 .doc .name{font-size:13px}
 .doc .main{border:1px solid #222;margin-top:16px}
 .doc .in{padding:28px 26px 16px}
@@ -684,12 +687,13 @@ function docBody(r){
     `${ymd(r.date)}${r.type.includes('반차')?' ('+r.type+')':''}${r.end?'<br>~ '+ymd(r.end):''}`;
   const isLv=LEAVE.includes(r.type)||r.type==='휴무'||r.type==='결근';
   const fs=firstFor(s),fb=r.mgrBy?(S.staff.find(x=>x.name===r.mgrBy&&isFirst(x))||fs):fs;
+  // 부장 결재 칸: 이민우 부장 자필 서명 그림 (12-28 사용자 제공 사진에서 잘라 배경 제거)
   const sign=(n,dt,stamp)=>stamp?`<span class="stamp">${esc(n)}<small>${esc(dt)}</small></span>`:n?`<span class="name">${esc(n)}</span>`:'';
   return`<div class="doc">
-<table class="top"><colgroup><col style="width:46%"><col style="width:30px"><col><col><col><col></colgroup>
-<tr class="hdr"><td class="ttl" rowspan="3" style="border-right:1px solid #222"><span>${TITLE(r.type)}</span></td><td class="v" rowspan="3">결<br>재</td><td colspan="2">${esc(fs.dept)}</td><td>부 장</td><td>사 장</td></tr>
-<tr class="box"><td>${r.mgr?sign(fb.name,(fb.rank||'').replace(/\(보\)|V/g,''),1):''}</td><td></td><td>${r.bu?sign(BU,'부장',1):''}</td><td>${typeof r.ceo==='string'?sign(CEO,'대표',1):''}</td></tr>
-<tr class="dt"><td>${r.mgr?md(r.mgr):' / '}</td><td> / </td><td>${r.bu?md(r.bu):' / '}</td><td>${typeof r.ceo==='string'?md(r.ceo):' / '}</td></tr></table>
+<table class="top"><colgroup><col style="width:46%"><col style="width:5%"><col style="width:16.33%"><col style="width:16.33%"><col style="width:16.34%"></colgroup>
+<tr class="hdr"><td class="ttl" rowspan="3" style="border-right:1px solid #222"><span>${TITLE(r.type)}</span></td><td class="v" rowspan="3">결<br>재</td><td>${esc(fs.dept)}</td><td>부 장</td><td>사 장</td></tr>
+<tr class="box"><td>${r.mgr?sign(fb.name,(fb.rank||'').replace(/\(보\)|V/g,''),1):''}</td><td>${r.bu?(SIGN_BU?`<img class="sig" src="${SIGN_BU}" alt="${esc(BU)} 서명">`:sign(BU,'부장',1)):''}</td><td>${typeof r.ceo==='string'?sign(CEO,'대표',1):''}</td></tr>
+<tr class="dt"><td>${r.mgr?md(r.mgr):' / '}</td><td>${r.bu?md(r.bu):' / '}</td><td>${typeof r.ceo==='string'?md(r.ceo):' / '}</td></tr></table>
 <div class="main"><div class="in">
 <p>다음과 같이 ${esc(word)} ${verb} 코저 하오니 청허하여 주시기 바랍니다.</p>
 <div class="row"><span>1. 사　　유 :</span><span>${esc(r.memo||'')}</span></div>
@@ -712,6 +716,7 @@ function fileHTML(list){
   list.map((r,i)=>docBody(r).replace('<div class="doc">',`<div class="doc${i<list.length-1?' pb':''}">`)).join('')+`<script>addEventListener('load',()=>setTimeout(()=>print(),300))<\/script></body></html>`;
 }
 let dl=null,docf='대기',cur=null;
+let SIGN_BU='';
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
 async function saveDocs(list,name){
   if(!list.length)return toast('출력할 문서가 없습니다');
