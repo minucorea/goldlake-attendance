@@ -121,7 +121,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="top">
     <div>
       <h1>골프장·리조트 근태관리(TEST)</h1>
-      <p class="sub">시제품 · 2027.01.01 조직도 기준 (외주업체·알바 제외) · 출퇴근 기록은 예시</p>
+      <p class="sub">나주관광개발㈜ 직원 출퇴근·근태 신청</p>
     </div>
     <div class="me" id="me" hidden><span id="mename"></span><button id="b-logout">로그아웃</button></div>
   </div>
@@ -556,7 +556,9 @@ function renderEmp(){
   {const li=leaveInfo(s);$('lv-left').textContent=`남은 연차 ${leftLeave(s)}일 / ${li.total}일`+(li.auto?` (입사일 ${s.hire} 기준)`:' (입사일 미입력)')}
   const mo=missOut(s);$('mymiss').hidden=!mo.length;$('mymiss').innerHTML=mo.length?`<b>퇴근 기록이 없는 날이 있어요</b><br>${mo.map(x=>`${esc(x.date.slice(5).replace('-','/'))} 출근 ${esc(x.in)} · 퇴근 없음 <button class="btn sm" data-fix="${x.date}">퇴근 정정 신청</button>`).join('<br>')}`:'';
   const mine=S.reqs.filter(x=>x.sid===s.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
-  $('myreq').innerHTML=mine.map(x=>`<li><span class="tag">${esc(stLabel(x))}</span>${esc(x.date.slice(5))}${x.end?'~'+esc(x.end.slice(5)):''} ${esc(x.type)}${x.time?' '+esc(x.time):''}${x.memo?' · '+esc(x.memo):''}</li>`).join('')||'<li>요청 없음</li>';
+  // 직원 화면은 쉬운 말로: 결재 진행 단계만
+  const myLabel=x=>x.notice?'휴무 알림':x.status==='반려'?'반려':isFinal(x)?'승인 완료':x.mgr?'1차 결재 완료 · 부장 결재 대기':'결재 대기';
+  $('myreq').innerHTML=mine.map(x=>`<li><span class="tag">${esc(myLabel(x))}</span>${esc(x.date.slice(5))}${x.end?'~'+esc(x.end.slice(5)):''} ${esc(x.type)}${x.time?' '+esc(x.time):''}${x.memo?' · '+esc(x.memo):''}</li>`).join('')||'<li>요청 없음</li>';
   const pre=T().slice(0,7);
   const rows=Object.entries(S.recs).filter(([k])=>k.startsWith(pre)&&k.endsWith('|'+s.id)).sort().reverse().slice(0,7);
   $('mylog').innerHTML=rows.map(([k,v])=>`<li>${esc(k.slice(5,10))} · ${esc(v.in||'-')} ~ ${esc(v.out||'근무 중')}</li>`).join('')||'<li>기록 없음</li>';
