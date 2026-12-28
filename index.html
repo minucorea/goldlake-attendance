@@ -276,7 +276,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         <div><label for="n-hire">입사일</label><input id="n-hire" type="date"></div>
         <div><button class="btn" id="b-add" style="width:100%">추가하고 계정 만들기</button></div>
       </div>
-      <p class="note">아이디는 사번으로 자동 생성됩니다 (골프장 G, 리조트 R). 계정을 만들면 6자리 임시 비밀번호가 화면에 한 번 나옵니다. 직원에게 전달하면 첫 로그인 때 직접 바꿉니다.</p>
+      <p class="note">아이디는 사번으로 자동 생성됩니다 (골프장 G, 리조트 R). 처음 비밀번호는 모두 같은 공통 번호이고, 첫 로그인 때 직원이 직접 바꿉니다. 그 뒤 비밀번호를 잊으면 <b>비번 초기화</b>로 6자리 임시 비밀번호를 새로 발급합니다.</p>
     </div>
     <div class="card" style="margin-top:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -422,7 +422,7 @@ async function refresh(){if(!ACC||document.visibilityState!=='visible'||!$('pwmo
   try{await saving;await loadAll();const id=me&&(me.admin?me.as&&me.as.id:me.id);if(me){if(me.admin){if(me.as)me.as=S.staff.find(x=>x.id===id)||me.as;tab(curTab)}else{me=S.staff.find(x=>x.id===id)||me;renderEmp()}}}catch(e){console.error(e)}}
 setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);
 async function changePw(a,b){
-  if(a.length<6)throw'6자 이상으로 정해주세요';if(a!==b)throw'두 칸이 서로 다릅니다';
+  if(a.length<6)throw'6자 이상으로 정해주세요';if(/^(\d)\1+$/.test(a)||a==='123456')throw'너무 쉬운 번호는 쓸 수 없어요';if(a!==b)throw'두 칸이 서로 다릅니다';
   const{error}=await sb.auth.updateUser({password:a});
   if(error)throw /different|same/i.test(error.message)?'지금 비밀번호와 다르게 정해주세요':/weak|short|least/i.test(error.message)?'비밀번호가 너무 쉬워요. 6자 이상으로 정해주세요':'변경하지 못했어요 ('+error.message+')';
   await sb.rpc('pw_changed');ACC.must_change=false;const m=ME();if(m){m.changed=true;SNAP.staff[m.id]=JSON.stringify(m)}
@@ -845,7 +845,7 @@ $('b-add').onclick=async()=>{
   if(error)return toast('계정 생성 실패: '+error.message);showPw(`${name}(${uid})`,data);
 };
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('복사가 막혔어요. 표를 직접 선택해 복사해 주세요')}}
-$('b-acopy').onclick=()=>copy([['아이디','이름','직급','사업장','부서','입사일','비밀번호'],...S.staff.map(s=>[s.uid,s.name,s.rank,s.site,s.dept,s.hire||'',s.changed?'변경 완료':'임시 비번 발급 필요'])].map(r=>r.join('\t')).join('\n'),'아이디 목록 복사됨 · 엑셀에 붙여넣기 하세요');
+$('b-acopy').onclick=()=>copy([['아이디','이름','직급','사업장','부서','입사일','비밀번호'],...S.staff.map(s=>[s.uid,s.name,s.rank,s.site,s.dept,s.hire||'',s.changed?'변경 완료':'처음 비번 그대로 (아직 안 바꿈)'])].map(r=>r.join('\t')).join('\n'),'아이디 목록 복사됨 · 엑셀에 붙여넣기 하세요');
 $('b-copy').onclick=()=>copy([['사번','이름','사업장','부서','근무일','총근무시간','초과근무','휴무','휴가','남은연차'],...S.staff.filter(active).map(s=>{const m=monthStats(s);return[s.uid,s.name,s.site,s.dept,m.days,m.hours.toFixed(1),m.ot.toFixed(1),m.off,m.lv,m.left]})].map(r=>r.join('\t')).join('\n'),`${S.staff.filter(active).length}명 집계 복사됨 · 엑셀에 붙여넣기 하세요`);
 
 const tick=()=>{const n=new Date(),d=n.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});$('clock').textContent=$('lclock').textContent=hm(n);$('today').textContent=$('ldate').textContent=d};
