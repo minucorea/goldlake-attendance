@@ -654,7 +654,7 @@ const TITLE=t=>({'조퇴':'조 퇴 계','결근':'결 근 계','초과근무':'�
 const DOC_CSS=`.doc{font-family:"Batang","Noto Serif KR","Noto Sans KR","Malgun Gothic",serif;color:#111;max-width:720px;margin:0 auto;font-size:14px;line-height:1.5;background:#fff}
 .doc table{border-collapse:collapse}
 .doc td,.doc th{border:1px solid #222;color:#111;background:#fff;font-weight:400;text-align:center;vertical-align:middle;padding:2px 4px;position:static}
-.doc .top{width:100%;table-layout:fixed}
+.doc .aptbl{width:100%;table-layout:fixed}
 .doc .hdr .ttl{font-size:28px;font-weight:900;letter-spacing:4px;width:auto}
 .doc .ttl span{display:inline-block;min-width:200px;border-bottom:1px solid #222;padding:0 8px 4px}
 .doc .v{width:30px;line-height:2.4}
@@ -690,7 +690,7 @@ function docBody(r){
   // 부장 결재 칸: 이민우 부장 자필 서명 그림 (12-28 사용자 제공 사진에서 잘라 배경 제거)
   const sign=(n,dt,stamp)=>stamp?`<span class="stamp">${esc(n)}<small>${esc(dt)}</small></span>`:n?`<span class="name">${esc(n)}</span>`:'';
   return`<div class="doc">
-<table class="top"><colgroup><col style="width:46%"><col style="width:5%"><col style="width:16.33%"><col style="width:16.33%"><col style="width:16.34%"></colgroup>
+<table class="aptbl"><colgroup><col style="width:46%"><col style="width:5%"><col style="width:16.33%"><col style="width:16.33%"><col style="width:16.34%"></colgroup>
 <tr class="hdr"><td class="ttl" rowspan="3" style="border-right:1px solid #222"><span>${TITLE(r.type)}</span></td><td class="v" rowspan="3">결<br>재</td><td>${esc(fs.dept)}</td><td>부 장</td><td>사 장</td></tr>
 <tr class="box"><td>${r.mgr?sign(fb.name,(fb.rank||'').replace(/\(보\)|V/g,''),1):''}</td><td>${r.bu?(SIGN_BU?`<img class="sig" src="${SIGN_BU}" alt="${esc(BU)} 서명">`:sign(BU,'부장',1)):''}</td><td>${typeof r.ceo==='string'?sign(CEO,'대표',1):''}</td></tr>
 <tr class="dt"><td>${r.mgr?md(r.mgr):' / '}</td><td>${r.bu?md(r.bu):' / '}</td><td>${typeof r.ceo==='string'?md(r.ceo):' / '}</td></tr></table>
