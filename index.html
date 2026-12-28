@@ -716,7 +716,7 @@ function docBody(r){
 </div>`;
 }
 function fileHTML(list){
-  return`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(COMPANY)} 근태 신청서</title><style>@page{size:A4;margin:18mm}body{margin:0;padding:24px;background:#fff}@media print{body{padding:0}.tip{display:none}}.tip{font:14px sans-serif;background:#fff6d5;padding:10px 14px;border-radius:8px;margin-bottom:20px}${DOC_CSS}</style></head><body><div class="tip">인쇄 창이 안 뜨면 Ctrl+P(맥은 ⌘+P)를 눌러 인쇄하세요.</div>`+
+  return`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(COMPANY)} 근태 신청서</title><style>@page{size:A4;margin:18mm}body{margin:0;padding:24px;background:#fff}@media print{body{padding:0}.tip{display:none}.doc{max-width:none;height:250mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid}.doc .main{flex:1;display:flex;flex-direction:column}.doc .in{flex:1}.doc .ft{flex:none}}.tip{font:14px sans-serif;background:#fff6d5;padding:10px 14px;border-radius:8px;margin-bottom:20px}${DOC_CSS}</style></head><body><div class="tip">인쇄 창이 안 뜨면 Ctrl+P(맥은 ⌘+P)를 눌러 인쇄하세요.</div>`+
   list.map((r,i)=>docBody(r).replace('<div class="doc">',`<div class="doc${i<list.length-1?' pb':''}">`)).join('')+`<script>addEventListener('load',()=>setTimeout(()=>print(),300))<\/script></body></html>`;
 }
 let dl=null,docf='대기',cur=null;
