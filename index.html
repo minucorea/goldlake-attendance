@@ -319,7 +319,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <label class="ck"><input type="checkbox" id="c-pi"> <b>[필수] 개인정보 수집·이용 동의</b></label>
       <p class="note">성명, 사번, 소속, 직급, 입사일, 출퇴근 시각, 휴가·근태 신청 내역을 근태·휴가 관리와 급여 자료 작성에 씁니다. 퇴직 후 3년 보관 뒤 파기합니다.</p>
       <label class="ck"><input type="checkbox" id="c-loc"> <b>[선택] 위치정보 수집·이용 동의</b></label>
-      <p class="note">출근·퇴근 버튼을 누를 때만 휴대폰 위치를 확인해 사업장 반경 안인지 봅니다. 근무 중이나 퇴근 후에는 추적하지 않고, 위도·경도 원본은 저장하지 않습니다. 동의하지 않아도 불이익은 없으며, 이때는 출퇴근 정정 신청으로 기록합니다.</p>
+      <p class="note">출근·퇴근 버튼을 누를 때만 휴대폰 위치를 확인해 사업장 반경 안인지 봅니다. 근무 중이나 퇴근 후에는 추적하지 않고, 위도·경도 원본은 저장하지 않습니다. 동의하지 않아도 불이익은 없으며, 이때는 출근·퇴근 정정 신청으로 기록합니다.</p>
     </div>
     <p class="err" id="c-err"></p>
     <div class="bar2"><button class="btn" id="c-ok">확인</button><button class="btn alt" id="c-out">로그아웃</button></div>
@@ -349,7 +349,7 @@ const DEPTS=[
 ];
 const SITES=['골프장','리조트'];
 const LEAVE=['연차','오전 반차','오후 반차','병가','경조사'];
-const TYPES=[...LEAVE,'휴무','결근','초과근무','출퇴근 정정','퇴근 정정'];
+const TYPES=[...LEAVE,'휴무','결근','초과근무','출근 정정','퇴근 정정'];
 // 사업장 좌표: 12-28 사용자 지정으로 확정 (골프장 클럽하우스, 리조트 워터락). 현장에서 '지금 내 위치로'로 바꿀 수 있음
 const GEO0={'골프장':{lat:34.95801,lng:126.87575,r:500,ok:true,addr:'나주시 남평읍 나주호로 442-129'},'리조트':{lat:34.94819,lng:126.87127,r:500,ok:true,addr:'나주시 다도면 나주호로 588-184'}};
 
@@ -510,7 +510,7 @@ function judge(lat,lng,acc){
 }
 function checkGPS(cb){
   const g=$('gps'),cs=ME()&&ME().consent;
-  if(!cs||!cs.loc){g.className='gps bad';$('gpstxt').textContent=cs?'위치정보 미동의 · 출퇴근 정정 신청으로 기록하세요':'동의 확인 후 위치를 확인합니다';return cb&&cb({ok:0,t:$('gpstxt').textContent})}
+  if(!cs||!cs.loc){g.className='gps bad';$('gpstxt').textContent=cs?'위치정보 미동의 · 출근·퇴근 정정 신청으로 기록하세요':'동의 확인 후 위치를 확인합니다';return cb&&cb({ok:0,t:$('gpstxt').textContent})}
   const done=loc=>{g.className='gps'+(loc.ok?'':' bad');$('gpstxt').textContent=(loc.ok?'✓ ':'✕ ')+loc.t;cb&&cb(loc)};
   g.className='gps wait';$('gpstxt').textContent='GPS 위치 확인 중…';
   if(!navigator.geolocation)return done({ok:0,t:'이 기기는 위치 확인을 지원하지 않아요'});
@@ -521,7 +521,7 @@ function checkGPS(cb){
 function punch(kind){
   const s=ME();
   checkGPS(async loc=>{
-    if(!loc.ok)return toast(ME().consent&&!ME().consent.loc?'위치정보에 동의하지 않아 GPS 출퇴근을 쓸 수 없어요. 출퇴근 정정 신청으로 기록해 주세요.':loc.lat==null?loc.t:'사업장 반경 밖이라 '+kind+' 처리가 안 됩니다. 현장에서 다시 눌러주세요.');
+    if(!loc.ok)return toast(ME().consent&&!ME().consent.loc?'위치정보에 동의하지 않아 GPS 출퇴근을 쓸 수 없어요. 출근·퇴근 정정 신청으로 기록해 주세요.':loc.lat==null?loc.t:'사업장 반경 밖이라 '+kind+' 처리가 안 됩니다. 현장에서 다시 눌러주세요.');
     $('b-in').disabled=$('b-out').disabled=true;
     const{data,error}=await sb.rpc('punch',{p_kind:kind,p_lat:loc.lat,p_lng:loc.lng,p_acc:loc.acc||0,p_dev:myDevice(),p_ua:uaShort()});
     if(error){renderEmp();return toast('서버에 연결하지 못했어요. 잠시 후 다시 눌러주세요')}
@@ -549,7 +549,7 @@ function renderEmp(){
   $('mylog').innerHTML=rows.map(([k,v])=>`<li>${esc(k.slice(5,10))} · ${esc(v.in||'-')} ~ ${esc(v.out||'근무 중')}</li>`).join('')||'<li>기록 없음</li>';
 }
 function syncTime(){
-  const t=$('rq-type').value,show=['조퇴','초과근무','출퇴근 정정','퇴근 정정'].includes(t);
+  const t=$('rq-type').value,show=['조퇴','초과근무','출근 정정','퇴근 정정'].includes(t);
   $('rq-timebox').hidden=!show;
   const multi=['연차','병가','경조사','휴무','결근'].includes(t);$('rq-endbox').hidden=!multi;$('rq-dlabel').textContent=multi?'시작일':'날짜';
   $('rq-tlabel').textContent=t==='조퇴'?'퇴근할 시간':t==='초과근무'?'연장 종료 시간':t==='퇴근 정정'?'실제 퇴근 시간':'실제 출근 시간';
@@ -634,7 +634,7 @@ function nextUid(site){
 const COMPANY='나주관광개발㈜';
 const stLabel=r=>r.notice?'휴무 알림':r.status!=='승인'?(r.status==='대기'?'결재 대기':r.status):!r.mgr?'승인':r.ceo?'대표이사 최종 승인 완료':r.bu?'부장 결재 완료 · 대표이사 승인 대기':'경영지원실 결재 완료 · 부장 결재 대기';
 function nextDocNo(){const y=T().slice(0,4),n=S.reqs.filter(r=>r.docNo&&r.docNo.startsWith(y)).length+1;return y+'-'+String(n).padStart(3,'0')}
-const TITLE=t=>({'조퇴':'조 퇴 계','결근':'결 근 계','초과근무':'연 장 근 무 계','출퇴근 정정':'근 태 정 정 계','퇴근 정정':'근 태 정 정 계'})[t]||'휴 가 계';
+const TITLE=t=>({'조퇴':'조 퇴 계','결근':'결 근 계','초과근무':'연 장 근 무 계','출근 정정':'근 태 정 정 계','퇴근 정정':'근 태 정 정 계'})[t]||'휴 가 계';
 const DOC_CSS=`.doc{font-family:"Batang","Noto Serif KR","Noto Sans KR","Malgun Gothic",serif;color:#111;max-width:720px;margin:0 auto;font-size:14px;line-height:1.5;background:#fff}
 .doc table{border-collapse:collapse}
 .doc td,.doc th{border:1px solid #222;color:#111;background:#fff;font-weight:400;text-align:center;vertical-align:middle;padding:2px 4px;position:static}
@@ -666,7 +666,7 @@ function docBody(r){
   const ymd=x=>{const[a,b,c]=x.split('-');return`${a}년 ${+b}월 ${+c}일`};
   const word=r.type==='초과근무'?'연장근무를':r.type.includes('정정')?'근태 정정을':r.type+'를';
   const verb=r.type==='초과근무'||r.type.includes('정정')?'신청':'사용';
-  const per=r.type==='조퇴'?`${ymd(r.date)} ${r.time||''} 퇴근`:r.type==='초과근무'?`${ymd(r.date)} 근무 종료 후 ~ ${r.time||''}`:r.type==='출퇴근 정정'?`${ymd(r.date)} 실제 출근 ${r.time||''}`:r.type==='퇴근 정정'?`${ymd(r.date)} 실제 퇴근 ${r.time||''}`:
+  const per=r.type==='조퇴'?`${ymd(r.date)} ${r.time||''} 퇴근`:r.type==='초과근무'?`${ymd(r.date)} 근무 종료 후 ~ ${r.time||''}`:r.type==='출근 정정'?`${ymd(r.date)} 실제 출근 ${r.time||''}`:r.type==='퇴근 정정'?`${ymd(r.date)} 실제 퇴근 ${r.time||''}`:
     `${ymd(r.date)}${r.type.includes('반차')?' ('+r.type+')':''}${r.end?'<br>~ '+ymd(r.end):''}`;
   const isLv=LEAVE.includes(r.type)||r.type==='휴무'||r.type==='결근';
   const fs=firstFor(s),fb=r.mgrBy?(S.staff.find(x=>x.name===r.mgrBy&&isFirst(x))||fs):fs;
@@ -717,7 +717,7 @@ const fname=r=>{const s=staff(r.sid);return`${r.type}신청서_${s.name}_${r.dat
 function openDoc(r){cur=r;$('m-doc').innerHTML=docBody(r);$('m-note').textContent=stLabel(r)+' · 인쇄용 파일을 저장해 열면 A4로 바로 인쇄됩니다.';$('modal').hidden=false;$('m-close').focus()}
 
 function applyRec(r){const k=r.date+'|'+r.sid;
-  if(r.type==='출퇴근 정정'&&r.time)S.recs[k]=Object.assign(S.recs[k]||{},{in:r.time});
+  if(r.type==='출근 정정'&&r.time)S.recs[k]=Object.assign(S.recs[k]||{},{in:r.time});
   if(r.type==='퇴근 정정'&&r.time)S.recs[k]=Object.assign(S.recs[k]||{},{out:r.time});
   if(r.type==='조퇴'&&r.time&&S.recs[k])S.recs[k].out=r.time}
 
