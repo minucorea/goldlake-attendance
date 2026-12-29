@@ -593,8 +593,8 @@ async function renderSite(s){
   const box=$('sitecard');if(me.admin||!canView(s)){box.hidden=true;return}box.hidden=false;
   let L;try{L=await siteToday(s)}catch(e){console.error(e);$('sitebox').innerHTML='<p class="note">현황을 불러오지 못했어요</p>';return}
   const c={ok:0,off:0,abs:0},by={};L.forEach(x=>{c[x.k]++;(by[x.dept]=by[x.dept]||[]).push(x)});
-  const dp=viewScope(s)==='dept';$('sitetitle').innerHTML=(dp?'우리 팀 오늘 출퇴근':'우리 사업장 오늘 현황')+' <small style="font-weight:400;color:#6b7a70">(보기 전용)</small>';
-  $('sitebox').innerHTML=(dp?`<p class="note">${esc(s.dept)} ${L.length}명 · 출근 ${c.ok} · 출근 기록 없음 ${c.abs}</p>`:`<p class="note">${esc(s.site)} 전체 ${L.length}명 · 출근 ${c.ok} · 휴가·휴무 ${c.off} · 출근 기록 없음 ${c.abs}</p>`)+
+  const dp=viewScope(s)==='dept',co=L.filter(x=>x.k==='ok'&&x.t.includes('~')).length;$('sitetitle').innerHTML=(dp?'우리 팀 오늘 출퇴근':'우리 사업장 오늘 현황')+' <small style="font-weight:400;color:#6b7a70">(보기 전용)</small>';
+  $('sitebox').innerHTML=(dp?`<p class="note">${esc(s.dept)} ${L.length}명 · 출근 ${c.ok} · 퇴근 ${co} · 출근 기록 없음 ${c.abs}</p>`:`<p class="note">${esc(s.site)} 전체 ${L.length}명 · 출근 ${c.ok} · 퇴근 ${co} · 휴가·휴무 ${c.off} · 출근 기록 없음 ${c.abs}</p>`)+
     Object.entries(by).map(([d,l])=>{const n=l.length,k={ok:0,off:0,abs:0};l.forEach(x=>k[x.k]++);
       const bar=['ok','off','abs'].map(z=>`<i class="k-${z}" style="width:${k[z]/n*100}%"></i>`).join('');
       return`<details class="dept"><summary><span>${esc(d)}<small>${n}명</small></span><span class="sbar">${bar}</span><span class="c">${k.ok}/${n}</span></summary><div class="chips">${l.map(x=>`<span class="chip ${x.k}">${esc(x.name)} ${esc(x.t)}</span>`).join('')}</div></details>`}).join('');
@@ -633,8 +633,9 @@ function renderAdm(){
   $('missout').innerHTML=missAll.map(m=>`<div class="req"><div><b>${esc(m.s.name)}</b> ${esc(m.s.rank)} · ${esc(m.s.dept)}<br><span class="note">${esc(m.date)} 출근 ${esc(m.in)} · 퇴근 기록 없음</span></div><div class="acts"><span class="note">직원 화면에 퇴근 정정 안내 중</span></div></div>`).join('')||'<p class="note">퇴근 누락이 없습니다.</p>';
   KL.away=S.staff.filter(s=>s.away&&inSite(s)).map(s=>({s,st:{k:'off',t:'휴직'}}));
   KL.pend=pend.map(r=>({s:staff(r.sid),st:{k:'off',t:r.type+' · '+r.date+(r.end?'~'+r.end:'')+' · '+firstFor(staff(r.sid)).name+' 결재 대기'}}));
+  KL.out=KL.ok.filter(x=>{const r=S.recs[t+'|'+x.s.id];return r&&r.out}).map(x=>{const r=S.recs[t+'|'+x.s.id];return{s:x.s,st:{k:'ok',t:'출근 '+r.in+' · 퇴근 '+r.out}}});
   KL.miss=missAll.map(m=>({s:m.s,st:{k:'abs',t:m.date+' 출근 '+m.in+' · 퇴근 기록 없음'}}));
-  $('kpis').innerHTML=[['all','대상 인원',total,''],['ok','출근',cnt.ok,''],['off','휴가·휴무',cnt.off,''],['abs','출근 기록 없음',cnt.abs,''],['away','휴직',KL.away.length,''],['pend','승인 대기',pend.length,pend.length?'warn':''],['miss','퇴근 누락',missAll.length,missAll.length?'warn':'']]
+  $('kpis').innerHTML=[['all','대상 인원',total,''],['ok','출근',cnt.ok,''],['out','퇴근',KL.out.length,''],['off','휴가·휴무',cnt.off,''],['abs','출근 기록 없음',cnt.abs,''],['away','휴직',KL.away.length,''],['pend','승인 대기',pend.length,pend.length?'warn':''],['miss','퇴근 누락',missAll.length,missAll.length?'warn':'']]
     .map(([k,a,b,c])=>`<button type="button" class="kpi ${c}" data-kpi="${k}" aria-label="${a} ${b}명 명단 보기"><b>${b}</b><span>${a}</span><small>눌러서 명단 보기</small></button>`).join('');
   const groups={'전체':()=>1,'휴가·결근':r=>LEAVE.includes(r.type)||r.type==='결근','초과근무':r=>r.type==='초과근무','출장':r=>r.type==='출장','정정':r=>r.type.includes('정정')};
   $('rqfilter').innerHTML=Object.keys(groups).map(g=>`<button data-rqf="${g}" aria-pressed="${g===rqf}">${g} ${pend.filter(groups[g]).length}</button>`).join('');
@@ -830,7 +831,7 @@ $('b-printall').onclick=()=>{const l=docList().filter(r=>docf==='대기'?!(r.bu|
 $('m-close').onclick=()=>{$('modal').hidden=true};
 // 현황 숫자 카드 → 명단 창 (12-28 사용자 요청)
 let KL={},kcur=null;
-const KT={all:'대상 인원',ok:'출근',off:'휴가·휴무',abs:'출근 기록 없음',away:'휴직',pend:'승인 대기',miss:'퇴근 누락'};
+const KT={all:'대상 인원',ok:'출근',out:'퇴근',off:'휴가·휴무',abs:'출근 기록 없음',away:'휴직',pend:'승인 대기',miss:'퇴근 누락'};
 const kOrder=x=>{const i=DEPTS.findIndex(d=>d.n===x.s.dept&&d.site===x.s.site);return(i<0?999:i)*10000+(+(String(x.s.uid||'').replace(/\D/g,''))||0)};
 function openK(k){kcur=k;const l=(KL[k]||[]).filter(x=>x.s).slice().sort((a,b)=>kOrder(a)-kOrder(b));
   $('k-h').textContent=`${KT[k]} ${l.length}명`;
