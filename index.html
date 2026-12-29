@@ -200,7 +200,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         <h2 style="margin-top:18px">최근 출퇴근 기록</h2>
         <ul class="log" id="mylog"></ul>
         <div id="sitecard" hidden>
-          <h2 style="margin-top:18px">우리 사업장 오늘 현황 <small style="font-weight:400;color:var(--mut,#6b7a70)">(팀장·경영지원실 보기 전용)</small></h2>
+          <h2 style="margin-top:18px" id="sitetitle">우리 사업장 오늘 현황</h2>
           <div id="sitebox"></div>
         </div>
       </div>
@@ -438,6 +438,7 @@ async function resetPw(login,who){const{data,error}=await sb.rpc('reset_password
 
 // 팀장·경영지원실: 자기 사업장 오늘 현황 (서버 함수 site_today, 보기만)
 const canView=()=>!!(ACC&&ACC.can_view);
+const viewScope=()=>ACC&&ACC.view_scope==='dept'?'dept':'site';
 async function siteToday(){const{data,error}=await sb.rpc('site_today');if(error)throw error;
   return(data||[]).map(x=>x.off?{dept:x.dept,name:x.name,k:'off',t:x.off}:x.in?{dept:x.dept,name:x.name,k:'ok',t:(String(x.where||'').startsWith('출장')?'출장 ':'')+x.in+(x.out?'~'+x.out:'')}:{dept:x.dept,name:x.name,k:'abs',t:'출근 기록 없음'})}
 
@@ -493,7 +494,7 @@ async function login(uid,pw){
 }
 async function enter(){
   const{data:{user}}=await sb.auth.getUser();if(!user){me=null;return show()}
-  const{data:acc,error}=await sb.from('accounts').select('login,staff_id,role,must_change,can_view').eq('user_id',user.id).maybeSingle();
+  const{data:acc,error}=await sb.from('accounts').select('login,staff_id,role,must_change,can_view,view_scope').eq('user_id',user.id).maybeSingle();
   if(error||!acc){await sb.auth.signOut();me=null;show();$('l-err').textContent='계정 정보를 찾지 못했습니다. 경영지원실에 문의하세요.';return}
   ACC=acc;
   try{await loadAll()}catch(e){console.error(e);toast('서버에서 자료를 불러오지 못했어요')}
@@ -579,7 +580,8 @@ async function renderSite(s){
   const box=$('sitecard');if(me.admin||!canView(s)){box.hidden=true;return}box.hidden=false;
   let L;try{L=await siteToday(s)}catch(e){console.error(e);$('sitebox').innerHTML='<p class="note">현황을 불러오지 못했어요</p>';return}
   const c={ok:0,off:0,abs:0},by={};L.forEach(x=>{c[x.k]++;(by[x.dept]=by[x.dept]||[]).push(x)});
-  $('sitebox').innerHTML=`<p class="note">${esc(s.site)} 전체 ${L.length}명 · 출근 ${c.ok} · 휴가·휴무 ${c.off} · 출근 기록 없음 ${c.abs}</p>`+
+  const dp=viewScope(s)==='dept';$('sitetitle').innerHTML=(dp?'우리 팀 오늘 출퇴근':'우리 사업장 오늘 현황')+' <small style="font-weight:400;color:#6b7a70">(보기 전용)</small>';
+  $('sitebox').innerHTML=(dp?`<p class="note">${esc(s.dept)} ${L.length}명 · 출근 ${c.ok} · 출근 기록 없음 ${c.abs}</p>`:`<p class="note">${esc(s.site)} 전체 ${L.length}명 · 출근 ${c.ok} · 휴가·휴무 ${c.off} · 출근 기록 없음 ${c.abs}</p>`)+
     Object.entries(by).map(([d,l])=>{const n=l.length,k={ok:0,off:0,abs:0};l.forEach(x=>k[x.k]++);
       const bar=['ok','off','abs'].map(z=>`<i class="k-${z}" style="width:${k[z]/n*100}%"></i>`).join('');
       return`<details class="dept"><summary><span>${esc(d)}<small>${n}명</small></span><span class="sbar">${bar}</span><span class="c">${k.ok}/${n}</span></summary><div class="chips">${l.map(x=>`<span class="chip ${x.k}">${esc(x.name)} ${esc(x.t)}</span>`).join('')}</div></details>`}).join('');
