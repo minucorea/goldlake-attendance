@@ -395,8 +395,8 @@ async function loadAll(){
   S.recs={};rc.forEach(r=>{S.recs[r.d+'|'+r.sid]=r.data});
   S.reqs=rq.map(r=>({...r.data,id:+r.id,sid:r.sid}));
   if(gs.data&&gs.data.v)S.geo=gs.data.v;
-  SIGN_BU=sg.data&&typeof sg.data.v==='string'?sg.data.v:'';
-  SIGN_G1=sg1.data&&typeof sg1.data.v==='string'?sg1.data.v:'';
+  const sl=x=>x&&x.data?(Array.isArray(x.data.v)?x.data.v:typeof x.data.v==='string'?[x.data.v]:[]):[];
+  SIGN_BU=sl(sg);SIGN_G1=sl(sg1); // 서명 여러 장 (결재 순서대로 돌려 씀)
   snapAll();
 }
 // 바뀐 칸만 서버로 보냄 (다른 사람이 동시에 바꾼 칸은 덮어쓰지 않음)
@@ -696,7 +696,7 @@ function docBody(r){
   return`<div class="doc">
 <table class="aptbl"><colgroup><col style="width:46%"><col style="width:5%"><col style="width:16.33%"><col style="width:16.33%"><col style="width:16.34%"></colgroup>
 <tr class="hdr"><td class="ttl" rowspan="3" style="border-right:1px solid #222"><span>${TITLE(r.type)}</span></td><td class="v" rowspan="3">결<br>재</td><td>${esc(fs.dept)}</td><td>실 장</td><td>사 장</td></tr>
-<tr class="box"><td>${r.mgr?(fb.name==='이은영'&&SIGN_G1?`<img class="sig" src="${SIGN_G1}" alt="이은영 서명">`:sign(fb.name,(fb.rank||'').replace(/\(보\)|V/g,''),1)):''}</td><td>${r.bu?(SIGN_BU?`<img class="sig" src="${SIGN_BU}" alt="${esc(BU)} 서명">`:sign(BU,'실장',1)):''}</td><td>${typeof r.ceo==='string'?sign(CEO,'대표',1):''}</td></tr>
+<tr class="box"><td>${r.mgr?(fb.name==='이은영'&&sigPick(SIGN_G1,r,'mgr',x=>x.mgrBy==='이은영')?`<img class="sig" src="${sigPick(SIGN_G1,r,'mgr',x=>x.mgrBy==='이은영')}" alt="이은영 서명">`:sign(fb.name,(fb.rank||'').replace(/\(보\)|V/g,''),1)):''}</td><td>${r.bu?(sigPick(SIGN_BU,r,'bu')?`<img class="sig" src="${sigPick(SIGN_BU,r,'bu')}" alt="${esc(BU)} 서명">`:sign(BU,'실장',1)):''}</td><td>${typeof r.ceo==='string'?sign(CEO,'대표',1):''}</td></tr>
 <tr class="dt"><td>${r.mgr?md(r.mgr):' / '}</td><td>${r.bu?md(r.bu):' / '}</td><td>${typeof r.ceo==='string'?md(r.ceo):' / '}</td></tr></table>
 <div class="main"><div class="in">
 <p>다음과 같이 ${esc(word)} ${verb} 코저 하오니 청허하여 주시기 바랍니다.</p>
@@ -721,8 +721,10 @@ function fileHTML(list){
 }
 let dl=null,docf='대기',cur=null;
 // 골프장 1차 결재(이은영 과장) 자필 서명 (12-29 사용자 제공 사진)
-let SIGN_G1='';
-let SIGN_BU='';
+// 서명 여러 장을 결재 순서대로 돌려 씀 (같은 신청서는 늘 같은 서명) 12-29 사용자 요청
+const sigPick=(L,r,f,ok)=>{L=Array.isArray(L)?L:(L?[L]:[]);if(!L.length)return'';const ord=S.reqs.filter(x=>x[f]&&(!ok||ok(x))).sort((a,b)=>String(a[f]).localeCompare(String(b[f]))||a.id-b.id);const i=ord.findIndex(x=>x.id===r.id);return L[(i<0?0:i)%L.length]};
+let SIGN_G1=[];
+let SIGN_BU=[];
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
 async function saveDocs(list,name){
   if(!list.length)return toast('출력할 문서가 없습니다');
