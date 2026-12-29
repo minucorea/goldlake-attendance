@@ -400,7 +400,7 @@ async function loadAll(){
   S.reqs=rq.map(r=>({...r.data,id:+r.id,sid:r.sid}));
   if(gs.data&&gs.data.v)S.geo=gs.data.v;
   const sl=x=>x&&x.data?(Array.isArray(x.data.v)?x.data.v:typeof x.data.v==='string'?[x.data.v]:[]):[];
-  SIGN_BU=sl(sg);SIGN_G1=sl(sg1); // 서명 여러 장 (결재 순서대로 돌려 씀)
+  [SIGN_BU,SIGN_G1]=await Promise.all([sl(sg),sl(sg1)].map(L=>Promise.all(L.map(thinSig)))); // 서명 여러 장 (결재 순서대로 돌려 씀)
   snapAll();
 }
 // 바뀐 칸만 서버로 보냄 (다른 사람이 동시에 바꾼 칸은 덮어쓰지 않음)
@@ -441,6 +441,18 @@ const canView=()=>!!(ACC&&ACC.can_view);
 const viewScope=()=>ACC&&ACC.view_scope==='dept'?'dept':'site';
 async function siteToday(){const{data,error}=await sb.rpc('site_today');if(error)throw error;
   return(data||[]).map(x=>x.off?{dept:x.dept,name:x.name,k:'off',t:x.off}:x.in?{dept:x.dept,name:x.name,k:'ok',t:(String(x.where||'').startsWith('출장')?'출장 ':'')+x.in+(x.out?'~'+x.out:'')}:{dept:x.dept,name:x.name,k:'abs',t:'출근 기록 없음'})}
+
+// 서명 글씨 두께 줄이기 (12-29 사용자 "글씨가 너무 두꺼워요"): 3배 확대 → 가장자리 4px 깎기 → 원래 크기
+const THIN={};
+function thinSig(u){if(THIN[u])return THIN[u];return THIN[u]=new Promise(res=>{const im=new Image();im.onload=()=>{
+  const W=im.width,H=im.height,w=W*3,h=H*3,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h),p=d.data,a=new Uint8Array(w*h),b=new Uint8Array(w*h),r=4;
+  for(let i=0;i<w*h;i++)a[i]=p[i*4+3];
+  for(let y=0;y<h;y++)for(let i=0;i<w;i++){let m=255;for(let k=-r;k<=r;k++){const j=i+k,v=j<0||j>=w?0:a[y*w+j];if(v<m)m=v}b[y*w+i]=m}
+  for(let y=0;y<h;y++)for(let i=0;i<w;i++){let m=255;for(let k=-r;k<=r;k++){const j=y+k,v=j<0||j>=h?0:b[j*w+i];if(v<m)m=v}a[y*w+i]=m}
+  for(let i=0;i<w*h;i++){p[i*4]=20;p[i*4+1]=20;p[i*4+2]=35;p[i*4+3]=a[i]}x.putImageData(d,0,0);
+  const o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.filter='blur(0.3px)';ox.drawImage(c,0,0,W,H);res(o.toDataURL('image/png'))};
+  im.onerror=()=>{console.error('서명 그림을 읽지 못했어요');res(u)};im.src=u})}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)}
 
