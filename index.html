@@ -281,7 +281,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         <div><label for="n-hire">입사일</label><input id="n-hire" type="date"></div>
         <div><button class="btn" id="b-add" style="width:100%">추가하고 계정 만들기</button></div>
       </div>
-      <p class="note">아이디는 사번으로 자동 생성됩니다 (골프장 G, 리조트 R). 처음 비밀번호는 모두 같은 공통 번호이고, 첫 로그인 때 직원이 직접 바꿉니다. 그 뒤 비밀번호를 잊으면 <b>비번 초기화</b>로 6자리 임시 비밀번호를 새로 발급합니다.</p>
+      <p class="note">아이디는 사번으로 자동 생성됩니다 (골프장 G, 리조트 R). 처음 비밀번호는 사람마다 다른 6자리 번호로 화면에 한 번 표시되고, 첫 로그인 때 직원이 직접 바꿉니다. 그 뒤 비밀번호를 잊으면 <b>비번 초기화</b>로 6자리 임시 비밀번호를 새로 발급합니다. 초기화하면 이미 로그인된 휴대폰도 로그아웃됩니다. 퇴사자는 <b>퇴사 처리</b>를 누르면 바로 로그인이 막히고 기록은 남습니다.</p>
     </div>
     <div class="card" style="margin-top:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -436,6 +436,13 @@ async function changePw(a,b){
 }
 function showPw(who,pw){const b=$('pwout');b.hidden=false;b.innerHTML=`<b>${esc(who)}</b> 임시 비밀번호: <b style="font-size:20px;letter-spacing:2px">${esc(pw)}</b><br>직원에게 직접 전달하세요. 첫 로그인 때 새 비밀번호로 바꾸게 됩니다. 이 번호는 다시 볼 수 없어요. <button class="btn alt sm" id="pwout-x">닫기</button>`;b.scrollIntoView?.({block:'center'})}
 async function resetPw(login,who){const{data,error}=await sb.rpc('reset_password',{p_login:login});if(error)return toast('초기화하지 못했어요: '+error.message);renderAcc();showPw(who,data)}
+
+// 퇴사 처리: 서버가 로그인을 막고 이미 로그인된 기기도 끊음. 기록은 남음. 실수 방지로 두 번 눌러야 실행
+async function setLeft(s,b){const on=!s.left;
+  if(!b.dataset.sure){const t=b.textContent;b.dataset.sure=1;b.textContent='한 번 더 누르면 '+t;b.classList.add('red');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t;b.classList.remove('red')}},4000);return}
+  await saving;const{data,error}=await sb.rpc('set_left',{p_staff:s.id,p_left:on});if(error)return toast('처리하지 못했어요: '+error.message);
+  if(on){s.awayBefore=s.away||'';s.left=true}else{delete s.left;delete s.awayBefore}s.away=data||'';SNAP.staff[s.id]=JSON.stringify(s);
+  renderAcc();toast(on?`${s.name} 퇴사 처리 · 이제 로그인할 수 없어요`:`${s.name} 퇴사 취소 · 다시 로그인할 수 있어요`)}
 
 // 팀장·경영지원실: 자기 사업장 오늘 현황 (서버 함수 site_today, 보기만)
 const canView=()=>!!(ACC&&ACC.can_view);
@@ -681,7 +688,7 @@ function renderAcc(){
   const q=$('aq').value.trim().toUpperCase(),qd=$('aqd').value;
   const rows=S.staff.slice().sort((a,b)=>a.uid.localeCompare(b.uid)).filter(s=>(!q||s.name.includes(q)||s.uid.includes(q)||(s.rank||'').includes(q))&&(!qd||s.dept===qd));
   $('acnt').textContent=`· ${rows.length}명 / 전체 ${S.staff.length}명`;
-  $('acc').tBodies[0].innerHTML=rows.map(s=>`<tr><td><b>${esc(s.uid)}</b></td><td>${esc(s.name)}</td><td>${esc(s.rank)}</td><td>${esc(s.dept)}</td><td><input type="date" data-hire="${s.id}" value="${esc(s.hire||'')}" aria-label="${esc(s.name)} 입사일"> <span class="note">${s.hire?'연차 '+leaveInfo(s).total+'일':'미입력'}</span></td><td>${esc([s.part,s.note].filter(Boolean).join(' · '))}</td><td>${s.away?'<span class="tag">'+esc(s.away)+'</span> ':''}${s.changed?'비번 변경 완료':'<span class="tag new">비번 미변경</span>'}<br><span class="note">${s.consent?'동의 '+s.consent.at.slice(0,10)+(s.consent.loc?' · 위치 O':' · 위치 X'):'동의 전'}<br>기기 ${s.device?'등록 '+s.device.at.slice(0,10)+' ('+esc(s.device.ua||'')+')':'미등록'}</span></td><td><button class="btn alt sm" data-reset="${s.id}">비번 초기화</button>${s.device?'<button class="btn alt sm" data-dreset="'+s.id+'">기기 초기화</button>':''}</td></tr>`).join('');
+  $('acc').tBodies[0].innerHTML=rows.map(s=>`<tr><td><b>${esc(s.uid)}</b></td><td>${esc(s.name)}</td><td>${esc(s.rank)}</td><td>${esc(s.dept)}</td><td><input type="date" data-hire="${s.id}" value="${esc(s.hire||'')}" aria-label="${esc(s.name)} 입사일"> <span class="note">${s.hire?'연차 '+leaveInfo(s).total+'일':'미입력'}</span></td><td>${esc([s.part,s.note].filter(Boolean).join(' · '))}</td><td>${s.away?'<span class="tag">'+esc(s.away)+'</span> ':''}${s.changed?'비번 변경 완료':'<span class="tag new">비번 미변경</span>'}<br><span class="note">${s.consent?'동의 '+s.consent.at.slice(0,10)+(s.consent.loc?' · 위치 O':' · 위치 X'):'동의 전'}<br>기기 ${s.device?'등록 '+s.device.at.slice(0,10)+' ('+esc(s.device.ua||'')+')':'미등록'}</span></td><td><button class="btn alt sm" data-reset="${s.id}">비번 초기화</button>${s.device?'<button class="btn alt sm" data-dreset="'+s.id+'">기기 초기화</button>':''}${roleOf(s)==='bu'?'':'<button class="btn alt sm" data-left="'+s.id+'">'+(s.left?'퇴사 취소':'퇴사 처리')+'</button>'}</td></tr>`).join('');
 }
 function nextUid(site){
   const p=site==='골프장'?'G':'R';
@@ -723,11 +730,11 @@ const DOC_CSS=`.doc{font-family:"Batang","Noto Serif KR","Noto Sans KR","Malgun 
 function docBody(r){
   const s=staff(r.sid),md=x=>{const d=new Date(x);return`${d.getMonth()+1} / ${d.getDate()}`};
   const sd=new Date(r.id>1e12?r.id:Date.now()),smd=`${sd.getMonth()+1} / ${sd.getDate()}`;
-  const ymd=x=>{const[a,b,c]=x.split('-');return`${a}년 ${+b}월 ${+c}일`};
+  const ymd=x=>{const[a,b,c]=String(x).split('-');return`${+a}년 ${+b}월 ${+c}일`};
   const word=r.type==='초과근무'?'연장근무를':r.type==='출장'?'출장을':r.type.includes('정정')?'근태 정정을':r.type+'를';
   const verb=r.type==='초과근무'||r.type==='출장'||r.type.includes('정정')?'신청':'사용';
-  const per=r.type==='조퇴'?`${ymd(r.date)} ${r.time||''} 퇴근`:r.type==='초과근무'?`${ymd(r.date)} 근무 종료 후 ~ ${r.time||''}`:r.type==='출근 정정'?`${ymd(r.date)} 실제 출근 ${r.time||''}`:r.type==='퇴근 정정'?`${ymd(r.date)} 실제 퇴근 ${r.time||''}`:
-    `${ymd(r.date)}${r.type.includes('반차')?' ('+r.type+')':''}${r.end?'<br>~ '+ymd(r.end):''}`;
+  const per=r.type==='조퇴'?`${ymd(r.date)} ${esc(r.time||'')} 퇴근`:r.type==='초과근무'?`${ymd(r.date)} 근무 종료 후 ~ ${esc(r.time||'')}`:r.type==='출근 정정'?`${ymd(r.date)} 실제 출근 ${esc(r.time||'')}`:r.type==='퇴근 정정'?`${ymd(r.date)} 실제 퇴근 ${esc(r.time||'')}`:
+    `${ymd(r.date)}${r.type.includes('반차')?' ('+esc(r.type)+')':''}${r.end?'<br>~ '+ymd(r.end):''}`;
   const isLv=LEAVE.includes(r.type)||r.type==='휴무'||r.type==='결근';
   const fs=firstFor(s),fb=r.mgrBy?(S.staff.find(x=>x.name===r.mgrBy&&isFirst(x))||fs):fs;
   // 실장 결재 칸: 이민우 실장 자필 서명 그림 (12-28 사용자 제공 사진에서 잘라 배경 제거)
@@ -879,6 +886,7 @@ $('c-out').onclick=()=>{$('cmodal').hidden=true;logout()};
 $('c-state').onclick=async e=>{if(e.target.id!=='c-change')return;const s=ME(),{data,error}=await sb.rpc('set_consent',{p_pi:true,p_loc:!s.consent.loc});if(error)return toast('저장하지 못했어요');s.consent=data;SNAP.staff[s.id]=JSON.stringify(s);checkGPS();renderEmp();toast(s.consent.loc?'위치정보 동의함':'위치정보 동의를 철회했어요')};
 $('mymiss').onclick=e=>{const d=e.target.dataset.fix;if(!d)return;$('rq-type').value='퇴근 정정';syncTime();$('rq-date').value=d;$('rq-memo').value='퇴근 체크 누락';$('rq-time').focus();$('rq-time').scrollIntoView?.({block:'center'});toast('실제 퇴근 시간을 넣고 요청 보내기를 눌러주세요')};
 $('acc').onclick=e=>{if(e.target.dataset.dreset){const s=staff(e.target.dataset.dreset);delete s.device;save();renderAcc();return toast(`${s.name} 기기 등록을 지웠어요 · 새 휴대폰으로 첫 출근하면 다시 등록돼요`)}
+  if(e.target.dataset.left)return setLeft(staff(e.target.dataset.left),e.target);
   const id=e.target.dataset.reset;if(!id)return;const s=staff(id);resetPw(s.uid,`${s.name}(${s.uid})`)};
 $('b-add').onclick=async()=>{
   const name=$('n-name').value.trim(),dept=$('n-dept').value,start='09:00';
