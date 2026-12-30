@@ -780,7 +780,7 @@ function printDocs(list,name){
   f=document.createElement('iframe');f.id='printframe';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
   document.body.appendChild(f);f.srcdoc=fileHTML(list);mark();toast('인쇄 창을 엽니다 · A4로 인쇄하세요');
 }
-function docList(){return S.reqs.filter(r=>r.mgr&&staff(r.sid)&&inSite(staff(r.sid))).sort((a,b)=>b.mgr.localeCompare(a.mgr))}
+function docList(){return S.reqs.filter(r=>r.mgr&&r.status!=='반려'&&staff(r.sid)&&inSite(staff(r.sid))).sort((a,b)=>b.mgr.localeCompare(a.mgr))}
 function renderDocs(){
   const all=docList(),done=r=>!!(r.bu||r.ceo),wait=all.filter(r=>!done(r));
   $('docfilter').innerHTML=[['대기','실장 결재 대기 '+wait.length],['완료','결재 완료 · 출력 '+(all.length-wait.length)]].map(([k,t])=>`<button data-docf="${k}" aria-pressed="${k===docf}">${t}</button>`).join('');
@@ -830,7 +830,7 @@ $('docs').onclick=e=>{const b=e.target.dataset,r=S.reqs.find(x=>x.id===+(b.view|
   if(b.view)openDoc(r);
   else if(b.bu){r.bu=new Date().toISOString();applyRec(r);save();renderAdm();toast(`${staff(r.sid).name} ${r.type} 실장 결재 완료 · 근태 반영, 1차 결재자가 출력해 대표이사 서면 결재`)}
   else if(b.save)printDocs([r],fname(r));
-  else if(b.cno){r.status='반려';r.ceoNo=new Date().toISOString();save();renderAdm();toast(`${staff(r.sid).name} ${r.type} 부장 반려`)}};
+  else if(b.cno){r.status='반려';r.ceoNo=new Date().toISOString();save();renderAdm();toast(`${staff(r.sid).name} ${r.type} 실장 반려`)}};
 $('b-printall').onclick=()=>{const l=docList().filter(r=>docf==='대기'?!(r.bu||r.ceo):!!(r.bu||r.ceo));printDocs(l,`${docf==='대기'?'실장결재대기':'결재완료'}_${l.length}건_${T()}.html`)};
 $('m-close').onclick=()=>{$('modal').hidden=true};
 // 현황 숫자 카드 → 명단 창 (12-28 사용자 요청)
